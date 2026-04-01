@@ -5,7 +5,7 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "dev": "cross-env SIMULATE=true node server.js",
+    "dev": "SIMULATE=true node server.js",
     "dev:win": "set SIMULATE=true && node server.js",
     "prod": "node server.js"
   },
