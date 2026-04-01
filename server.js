@@ -3,7 +3,7 @@ const WebSocket = require('ws');
 const express = require('express');
 const path = require('path');
 const http = require('http');
-const { TCP32960Client } = require('./tcp32960');
+const { TCP32960Server } = require('./tcp32960');
 const { Simulator } = require('./simulator');
 
 // Configuration
@@ -210,49 +210,40 @@ udpServer.on('listening', () => {
 udpServer.bind(UDP_PORT, HOST);
 
 // ==========================================
-// 32960 TCP Client
+// 32960 TCP Server
 // ==========================================
-let tcpClient = null;
+console.log('[32960] Starting Superior Platform Server...');
+const tcpServer = new TCP32960Server({
+    host: '0.0.0.0', // Bind to all interfaces to accept vehicles
+    port: TCP_PORT,
+    username: TCP_USERNAME,
+    password: TCP_PASSWORD,
+});
 
-if (!SIMULATE) {
-    console.log('[32960] Connecting to real server...');
-    tcpClient = new TCP32960Client({
-        host: TCP_HOST,
-        port: TCP_PORT,
-        username: TCP_USERNAME,
-        password: TCP_PASSWORD,
-    });
+tcpServer.on('realtimeData', ({ vin, data }) => {
+    store.update32960(vin, data);
+    broadcastVehicleData(vin);
+});
 
-    tcpClient.on('realtimeData', ({ vin, data }) => {
-        console.log(`[32960] Realtime data from VIN: ${vin}`);
-        store.update32960(vin, data);
-        broadcastVehicleData(vin);
-    });
+tcpServer.on('vehicleLogin', ({ vin }) => {
+    store.getOrCreate(vin).online = true;
+    broadcastVehicleData(vin);
+});
 
-    tcpClient.on('vehicleLogin', ({ vin }) => {
-        console.log(`[32960] Vehicle online: ${vin}`);
-        store.getOrCreate(vin).online = true;
-        broadcastVehicleData(vin);
-    });
+tcpServer.on('vehicleLogout', ({ vin }) => {
+    store.setOffline(vin);
+    broadcastVehicleData(vin);
+});
 
-    tcpClient.on('vehicleLogout', ({ vin }) => {
-        console.log(`[32960] Vehicle offline: ${vin}`);
-        store.setOffline(vin);
-        broadcastVehicleData(vin);
-    });
+tcpServer.on('platformLogin', ({ client }) => {
+    console.log(`[32960] Central Auth: Platform/Vehicle authorized -> ${client.vin || 'Pending VIN'}`);
+});
 
-    tcpClient.on('loggedIn', () => {
-        console.log('[32960] Platform authenticated, waiting for vehicle data...');
-    });
+tcpServer.on('error', (err) => {
+    console.error('[32960] Server Error:', err.message);
+});
 
-    tcpClient.on('error', (err) => {
-        console.error('[32960] Error:', err.message);
-    });
-
-    tcpClient.connect();
-} else {
-    console.log('[Simulator] Running in SIMULATION mode');
-}
+tcpServer.start();
 
 // ==========================================
 // Simulator (for local testing)

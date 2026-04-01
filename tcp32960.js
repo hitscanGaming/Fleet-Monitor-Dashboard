@@ -36,90 +36,82 @@ const INFO_TYPE = {
     ALARM_DATA:      0x07,
 };
 
-class TCP32960Client extends EventEmitter {
+class TCP32960Server extends EventEmitter {
     constructor(options = {}) {
         super();
-        this.host = options.host || '121.40.151.77';
+        this.host = options.host || '0.0.0.0';
         this.port = options.port || 8090;
-        this.username = options.username || 'crrc';
-        this.password = options.password || '123';
-        this.socket = null;
-        this.connected = false;
-        this.loggedIn = false;
-        this.buffer = Buffer.alloc(0);
-        this.reconnectTimer = null;
-        this.heartbeatTimer = null;
-        this.sequenceNum = 1;
+        this.username = options.username || 'crrccrrccrrc';
+        this.password = options.password || '01234567890123456789';
+        this.server = null;
+        this.clients = new Set();
     }
 
-    connect() {
-        if (this.socket) {
-            this.socket.destroy();
-        }
-
-        console.log(`[32960] Connecting to ${this.host}:${this.port}...`);
-        this.socket = new net.Socket();
-
-        this.socket.connect(this.port, this.host, () => {
-            console.log('[32960] TCP connected');
-            this.connected = true;
-            this.emit('connected');
-            this.platformLogin();
+    start() {
+        this.server = net.createServer((socket) => {
+            this.handleConnection(socket);
         });
 
-        this.socket.on('data', (data) => {
-            this.buffer = Buffer.concat([this.buffer, data]);
-            this.processBuffer();
-        });
-
-        this.socket.on('close', () => {
-            console.log('[32960] TCP connection closed');
-            this.connected = false;
-            this.loggedIn = false;
-            this.stopHeartbeat();
-            this.emit('disconnected');
-            this.scheduleReconnect();
-        });
-
-        this.socket.on('error', (err) => {
-            console.error('[32960] TCP error:', err.message);
+        this.server.on('error', (err) => {
+            console.error('[32960] Server error:', err.message);
             this.emit('error', err);
         });
+
+        this.server.listen(this.port, this.host, () => {
+            console.log(`[32960] Server listening on ${this.host}:${this.port}`);
+            this.emit('listening');
+        });
     }
 
-    disconnect() {
-        this.stopHeartbeat();
-        if (this.reconnectTimer) {
-            clearTimeout(this.reconnectTimer);
-            this.reconnectTimer = null;
+    stop() {
+        if (this.server) {
+            this.server.close();
+            this.server = null;
         }
-        if (this.socket) {
-            this.socket.destroy();
-            this.socket = null;
+        for (const client of this.clients) {
+            client.socket.destroy();
         }
-        this.connected = false;
-        this.loggedIn = false;
+        this.clients.clear();
     }
 
-    scheduleReconnect() {
-        if (this.reconnectTimer) return;
-        this.reconnectTimer = setTimeout(() => {
-            this.reconnectTimer = null;
-            this.connect();
-        }, 5000);
+    handleConnection(socket) {
+        console.log(`[32960] Client connected from ${socket.remoteAddress}:${socket.remotePort}`);
+        
+        const client = {
+            socket,
+            buffer: Buffer.alloc(0),
+            loggedIn: false,
+            vin: null
+        };
+        this.clients.add(client);
+
+        socket.on('data', (data) => {
+            client.buffer = Buffer.concat([client.buffer, data]);
+            this.processBuffer(client);
+        });
+
+        socket.on('close', () => {
+            console.log(`[32960] Client disconnected (${client.vin || 'unknown'})`);
+            this.clients.delete(client);
+            if (client.vin) {
+                this.emit('vehicleLogout', { vin: client.vin });
+            }
+        });
+
+        socket.on('error', (err) => {
+            console.error(`[32960] Client error (${client.vin || 'unknown'}): ${err.message}`);
+        });
     }
 
-    // ---- Frame Building ----
+    // ---- Frame Building & Responses ----
 
-    buildFrame(cmd, responseFlag, vin, dataBody) {
-        // VIN must be 17 bytes, padded with spaces
+    buildResponseFrame(cmd, responseFlag, vin, dataBody) {
         const vinBuf = Buffer.alloc(17, 0x20); // space-padded
-        Buffer.from(vin || '', 'ascii').copy(vinBuf);
+        Buffer.from(vin || '00000000000000000', 'ascii').copy(vinBuf);
 
         const encryption = 0x01; // no encryption
         const dataLen = dataBody ? dataBody.length : 0;
 
-        // Header: ## (2) + cmd (1) + resp (1) + VIN (17) + encrypt (1) + datalen (2) = 24
         const frame = Buffer.alloc(24 + dataLen + 1); // +1 for BCC
         frame[0] = 0x23; // #
         frame[1] = 0x23; // #
@@ -133,7 +125,6 @@ class TCP32960Client extends EventEmitter {
             dataBody.copy(frame, 24);
         }
 
-        // BCC checksum: XOR bytes from cmd to end of data
         let bcc = 0;
         for (let i = 2; i < 24 + dataLen; i++) {
             bcc ^= frame[i];
@@ -143,76 +134,35 @@ class TCP32960Client extends EventEmitter {
         return frame;
     }
 
-    platformLogin() {
-        console.log('[32960] Sending platform login...');
-        const now = new Date();
-        // Data body: timestamp (6 bytes) + seq (2) + username (12 bytes) + password (20 bytes)
-        const body = Buffer.alloc(40);
-        body[0] = now.getFullYear() - 2000;
-        body[1] = now.getMonth() + 1;
-        body[2] = now.getDate();
-        body[3] = now.getHours();
-        body[4] = now.getMinutes();
-        body[5] = now.getSeconds();
-        body.writeUInt16BE(this.sequenceNum++, 6);
-
-        // Username: 12 bytes
-        const userBuf = Buffer.alloc(12, 0x00);
-        Buffer.from(this.username, 'ascii').copy(userBuf);
-        userBuf.copy(body, 8);
-
-        // Password: 20 bytes
-        const passBuf = Buffer.alloc(20, 0x00);
-        Buffer.from(this.password, 'ascii').copy(passBuf);
-        passBuf.copy(body, 20);
-
-        const frame = this.buildFrame(CMD.PLATFORM_LOGIN, RESP.COMMAND, '', body);
-        this.socket.write(frame);
-    }
-
-    sendHeartbeat() {
-        if (!this.connected) return;
-        const frame = this.buildFrame(CMD.HEARTBEAT, RESP.COMMAND, '', Buffer.alloc(0));
-        this.socket.write(frame);
-    }
-
-    startHeartbeat() {
-        this.stopHeartbeat();
-        this.heartbeatTimer = setInterval(() => {
-            this.sendHeartbeat();
-        }, 30000); // Every 30 seconds
-    }
-
-    stopHeartbeat() {
-        if (this.heartbeatTimer) {
-            clearInterval(this.heartbeatTimer);
-            this.heartbeatTimer = null;
+    sendResponse(client, cmd, responseFlag, dataBody = null) {
+        if (!client.socket.destroyed) {
+            const frame = this.buildResponseFrame(cmd, responseFlag, client.vin, dataBody);
+            client.socket.write(frame);
         }
     }
 
     // ---- Frame Parsing ----
 
-    processBuffer() {
-        while (this.buffer.length >= 25) { // Minimum frame: 24 header + 1 BCC
-            // Find start bytes ##
-            const startIdx = this.findStartBytes();
+    processBuffer(client) {
+        while (client.buffer.length >= 25) { 
+            const startIdx = this.findStartBytes(client.buffer);
             if (startIdx < 0) {
-                this.buffer = Buffer.alloc(0);
+                client.buffer = Buffer.alloc(0);
                 return;
             }
             if (startIdx > 0) {
-                this.buffer = this.buffer.slice(startIdx);
+                client.buffer = client.buffer.slice(startIdx);
             }
 
-            if (this.buffer.length < 24) return; // Need more data
+            if (client.buffer.length < 24) return;
 
-            const dataLen = this.buffer.readUInt16BE(22);
-            const frameLen = 24 + dataLen + 1; // header + data + BCC
+            const dataLen = client.buffer.readUInt16BE(22);
+            const frameLen = 24 + dataLen + 1;
 
-            if (this.buffer.length < frameLen) return; // Need more data
+            if (client.buffer.length < frameLen) return;
 
-            const frame = this.buffer.slice(0, frameLen);
-            this.buffer = this.buffer.slice(frameLen);
+            const frame = client.buffer.slice(0, frameLen);
+            client.buffer = client.buffer.slice(frameLen);
 
             // Verify BCC
             let bcc = 0;
@@ -224,45 +174,63 @@ class TCP32960Client extends EventEmitter {
                 continue;
             }
 
-            this.handleFrame(frame, dataLen);
+            this.handleFrame(client, frame, dataLen);
         }
     }
 
-    findStartBytes() {
-        for (let i = 0; i < this.buffer.length - 1; i++) {
-            if (this.buffer[i] === 0x23 && this.buffer[i + 1] === 0x23) {
+    findStartBytes(buffer) {
+        for (let i = 0; i < buffer.length - 1; i++) {
+            if (buffer[i] === 0x23 && buffer[i + 1] === 0x23) {
                 return i;
             }
         }
         return -1;
     }
 
-    handleFrame(frame, dataLen) {
+    handleFrame(client, frame, dataLen) {
         const cmd = frame[2];
         const respFlag = frame[3];
         const vin = frame.slice(4, 21).toString('ascii').trim();
         const dataBody = dataLen > 0 ? frame.slice(24, 24 + dataLen) : null;
 
+        if (vin && vin.length > 0 && !client.vin) {
+            client.vin = vin;
+        }
+
         switch (cmd) {
             case CMD.PLATFORM_LOGIN:
-                if (respFlag === RESP.SUCCESS) {
-                    console.log('[32960] Platform login successful!');
-                    this.loggedIn = true;
-                    this.startHeartbeat();
-                    this.emit('loggedIn');
-                } else {
-                    console.error('[32960] Platform login failed, response:', respFlag);
-                    this.emit('loginFailed', respFlag);
+                console.log(`[32960] Platform Login request received`);
+                if (dataBody && dataBody.length >= 40) {
+                    const reqUser = dataBody.slice(8, 20).toString('ascii').replace(/\0/g, '');
+                    const reqPass = dataBody.slice(20, 40).toString('ascii').replace(/\0/g, '');
+                    
+                    if (reqUser === this.username && reqPass === this.password) {
+                        console.log(`[32960] Platform Login successful for ${reqUser}`);
+                        client.loggedIn = true;
+                        // Build login response body: timestamp (6) + seq (2)
+                        const respBody = dataBody.slice(0, 8); 
+                        this.sendResponse(client, CMD.PLATFORM_LOGIN, RESP.SUCCESS, respBody);
+                        this.emit('platformLogin', { client });
+                    } else {
+                        console.warn(`[32960] Platform Login failed! User: ${reqUser}`);
+                        this.sendResponse(client, CMD.PLATFORM_LOGIN, RESP.ERROR, dataBody.slice(0, 8));
+                        client.socket.destroy();
+                    }
                 }
                 break;
 
             case CMD.VEHICLE_LOGIN:
-                console.log(`[32960] Vehicle login: ${vin}`);
-                this.emit('vehicleLogin', { vin, data: this.parseVehicleLogin(dataBody) });
+                console.log(`[32960] Vehicle login request: ${vin}`);
+                client.vin = vin;
+                client.loggedIn = true;
+                const loginData = this.parseVehicleLogin(dataBody);
+                this.sendResponse(client, CMD.VEHICLE_LOGIN, RESP.SUCCESS, dataBody ? dataBody.slice(0, 8) : null);
+                this.emit('vehicleLogin', { vin, data: loginData });
                 break;
 
             case CMD.VEHICLE_LOGOUT:
                 console.log(`[32960] Vehicle logout: ${vin}`);
+                this.sendResponse(client, CMD.VEHICLE_LOGOUT, RESP.SUCCESS, dataBody ? dataBody.slice(0, 8) : null);
                 this.emit('vehicleLogout', { vin });
                 break;
 
@@ -271,11 +239,15 @@ class TCP32960Client extends EventEmitter {
                 if (dataBody) {
                     const parsed = this.parseRealtimeData(dataBody, vin);
                     this.emit('realtimeData', { vin, data: parsed });
+                    // Provide ACK for realtime data if it's a command (0xFE)
+                    if (respFlag === RESP.COMMAND) {
+                        this.sendResponse(client, cmd, RESP.SUCCESS);
+                    }
                 }
                 break;
 
             case CMD.HEARTBEAT:
-                // Heartbeat response
+                this.sendResponse(client, CMD.HEARTBEAT, RESP.SUCCESS);
                 break;
 
             default:
@@ -537,4 +509,4 @@ class TCP32960Client extends EventEmitter {
     }
 }
 
-module.exports = { TCP32960Client, CMD, INFO_TYPE };
+module.exports = { TCP32960Server, CMD, INFO_TYPE };
