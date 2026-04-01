@@ -1,0 +1,20 @@
+{
+  "name": "datacenterproject",
+  "version": "2.0.0",
+  "description": "Vehicle Fleet Monitoring Dashboard with ADAS and GB/T 32960 EV data",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "cross-env SIMULATE=true node server.js",
+    "dev:win": "set SIMULATE=true && node server.js",
+    "prod": "node server.js"
+  },
+  "keywords": ["vehicle", "monitoring", "dashboard", "32960", "ADAS"],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "express": "^5.2.1",
+    "ws": "^8.20.0"
+  }
+}

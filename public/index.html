@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vehicle Fleet Monitoring Center</title>
+    <meta name="description" content="Real-time autonomous vehicle fleet monitoring dashboard with ADAS and EV telemetry">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div id="app" class="dashboard-container">
+        <!-- Top Status Bar -->
+        <header class="top-bar glass-panel" id="top-bar">
+            <div class="brand">
+                <div class="brand-icon">◆</div>
+                <h1>Fleet Monitor</h1>
+                <span class="brand-badge">LIVE</span>
+            </div>
+            <div class="system-status">
+                <div class="source-indicator" id="udp-status">
+                    <span class="dot"></span>
+                    <span class="source-label">UDP</span>
+                </div>
+                <div class="source-indicator" id="tcp-status">
+                    <span class="dot"></span>
+                    <span class="source-label">32960</span>
+                </div>
+                <div class="status-indicator">
+                    <span class="dot" id="connection-dot"></span>
+                    <span id="connection-text">Connecting...</span>
+                </div>
+                <div class="data-freq" id="data-freq">0 Hz</div>
+                <div class="timestamp" id="timestamp">--:--:--.---</div>
+            </div>
+        </header>
+
+        <main class="main-layout">
+            <!-- Left Sidebar: Vehicle Fleet List -->
+            <aside class="vehicle-sidebar glass-panel" id="vehicle-sidebar">
+                <div class="sidebar-header">
+                    <h2>Fleet Vehicles</h2>
+                    <span class="vehicle-count" id="vehicle-count">0</span>
+                </div>
+                <div class="vehicle-list" id="vehicle-list">
+                    <div class="empty-state">Waiting for vehicles...</div>
+                </div>
+            </aside>
+
+            <!-- Main Content Area -->
+            <section class="main-content" id="main-content">
+                <!-- No vehicle selected state -->
+                <div class="no-selection" id="no-selection">
+                    <div class="no-selection-icon">🚐</div>
+                    <h2>Select a Vehicle</h2>
+                    <p>Choose a vehicle from the fleet list to view its telemetry data</p>
+                </div>
+
+                <!-- Vehicle Detail View (hidden initially) -->
+                <div class="vehicle-detail" id="vehicle-detail" style="display:none;">
+                    <!-- Top Metrics Row -->
+                    <div class="metrics-row">
+                        <!-- Vehicle Identity Card -->
+                        <div class="widget vehicle-id-card glass-panel" id="vehicle-id-card">
+                            <div class="id-card-top">
+                                <div class="vehicle-icon-lg">🚐</div>
+                                <div class="id-card-info">
+                                    <h2 id="detail-vin">--</h2>
+                                    <div class="id-card-badges">
+                                        <span class="status-badge" id="badge-vehicle-status">--</span>
+                                        <span class="status-badge" id="badge-charging">--</span>
+                                        <span class="status-badge" id="badge-run-mode">--</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="id-card-sources">
+                                <span class="source-tag active" id="src-udp">UDP ADAS</span>
+                                <span class="source-tag" id="src-32960">32960 EV</span>
+                            </div>
+                        </div>
+
+                        <!-- Speed Gauge -->
+                        <div class="widget speed-widget glass-panel" id="speed-widget">
+                            <div class="speed-display">
+                                <span class="speed-value" id="speed-val">0</span>
+                                <span class="speed-unit">km/h</span>
+                            </div>
+                            <div class="speed-target">Target: <span id="target-speed-val">0</span> km/h</div>
+                            <div class="progress-bar-container">
+                                <div class="progress-bar" id="speed-bar"></div>
+                            </div>
+                        </div>
+
+                        <!-- SOC Battery Gauge -->
+                        <div class="widget soc-widget glass-panel" id="soc-widget">
+                            <div class="soc-ring">
+                                <svg viewBox="0 0 120 120" class="soc-svg">
+                                    <circle class="soc-bg" cx="60" cy="60" r="52" />
+                                    <circle class="soc-fill" id="soc-ring-fill" cx="60" cy="60" r="52" />
+                                </svg>
+                                <div class="soc-center">
+                                    <span class="soc-value" id="soc-val">--</span>
+                                    <span class="soc-label">SOC %</span>
+                                </div>
+                            </div>
+                            <div class="soc-details">
+                                <div class="soc-detail-item">
+                                    <span class="label">Voltage</span>
+                                    <span class="value" id="total-voltage-val">-- V</span>
+                                </div>
+                                <div class="soc-detail-item">
+                                    <span class="label">Current</span>
+                                    <span class="value" id="total-current-val">-- A</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Alarm Widget -->
+                        <div class="widget alarm-widget glass-panel" id="alarm-widget">
+                            <div class="alarm-level" id="alarm-level">
+                                <span class="alarm-icon">🛡️</span>
+                                <span class="alarm-text">No Alarms</span>
+                            </div>
+                            <div class="alarm-list" id="alarm-list">
+                                <div class="alarm-ok">All systems normal</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Center Row: Canvas + EV Data -->
+                    <div class="center-row">
+                        <!-- Bird's Eye Canvas -->
+                        <div class="canvas-panel glass-panel" id="canvas-panel">
+                            <div class="canvas-header">
+                                <h3>Environment View</h3>
+                                <span class="badge badge-accent" id="obs-count">0 Obstacles</span>
+                            </div>
+                            <canvas id="birds-eye-canvas"></canvas>
+                        </div>
+
+                        <!-- Right Info Column -->
+                        <div class="info-column">
+                            <!-- Motor Data -->
+                            <div class="widget motor-widget glass-panel">
+                                <h3>
+                                    <span class="widget-icon">⚡</span>
+                                    Drive Motor
+                                </h3>
+                                <div class="motor-grid" id="motor-data">
+                                    <div class="motor-item">
+                                        <span class="label">Status</span>
+                                        <span class="value" id="motor-status-val">--</span>
+                                    </div>
+                                    <div class="motor-item">
+                                        <span class="label">RPM</span>
+                                        <span class="value" id="motor-rpm-val">--</span>
+                                    </div>
+                                    <div class="motor-item">
+                                        <span class="label">Torque</span>
+                                        <span class="value" id="motor-torque-val">-- Nm</span>
+                                    </div>
+                                    <div class="motor-item">
+                                        <span class="label">Motor Temp</span>
+                                        <span class="value" id="motor-temp-val">-- °C</span>
+                                    </div>
+                                    <div class="motor-item">
+                                        <span class="label">Controller</span>
+                                        <span class="value" id="ctrl-temp-val">-- °C</span>
+                                    </div>
+                                    <div class="motor-item">
+                                        <span class="label">Input</span>
+                                        <span class="value" id="motor-input-val">-- V / -- A</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Vehicle Dynamics -->
+                            <div class="widget dynamics-widget glass-panel">
+                                <h3>
+                                    <span class="widget-icon">🎯</span>
+                                    Dynamics
+                                </h3>
+                                <div class="data-grid">
+                                    <div class="data-item">
+                                        <span class="label">Accel</span>
+                                        <span class="value" id="accel-val">0.0 m/s²</span>
+                                    </div>
+                                    <div class="data-item">
+                                        <span class="label">Steering</span>
+                                        <span class="value" id="steer-val">0.0°</span>
+                                    </div>
+                                    <div class="data-item">
+                                        <span class="label">Heading</span>
+                                        <span class="value" id="heading-val">0.0°</span>
+                                    </div>
+                                    <div class="data-item">
+                                        <span class="label">GPS</span>
+                                        <span class="value value-small" id="gps-val">--, --</span>
+                                    </div>
+                                    <div class="data-item">
+                                        <span class="label">Satellite</span>
+                                        <span class="value" id="sat-state-val">--</span>
+                                    </div>
+                                    <div class="data-item">
+                                        <span class="label">Mileage</span>
+                                        <span class="value" id="mileage-val">-- km</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Planning State Machines -->
+                            <div class="widget planning-widget glass-panel">
+                                <h3>
+                                    <span class="widget-icon">🧭</span>
+                                    Planning
+                                </h3>
+                                <div class="badge-container">
+                                    <span class="badge badge-primary" id="sm-global">Global: --</span>
+                                    <span class="badge badge-secondary" id="sm-drive">Drive: --</span>
+                                    <span class="badge badge-accent" id="sm-local">Local: --</span>
+                                </div>
+                                <div class="road-info">
+                                    <div class="data-item">
+                                        <span class="label">Road</span>
+                                        <span class="value" id="road-type-val">--</span>
+                                    </div>
+                                    <div class="data-item">
+                                        <span class="label">Signal</span>
+                                        <span class="value" id="traffic-light-val">--</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Bottom Row -->
+                    <div class="bottom-row">
+                        <!-- Battery Extreme Values -->
+                        <div class="widget battery-extremes glass-panel">
+                            <h3><span class="widget-icon">🔋</span> Battery Extremes</h3>
+                            <div class="extreme-grid" id="extreme-data">
+                                <div class="extreme-item">
+                                    <span class="label">Max Cell V</span>
+                                    <span class="value" id="max-cell-v">-- V</span>
+                                </div>
+                                <div class="extreme-item">
+                                    <span class="label">Min Cell V</span>
+                                    <span class="value" id="min-cell-v">-- V</span>
+                                </div>
+                                <div class="extreme-item">
+                                    <span class="label">Max Temp</span>
+                                    <span class="value" id="max-temp">-- °C</span>
+                                </div>
+                                <div class="extreme-item">
+                                    <span class="label">Min Temp</span>
+                                    <span class="value" id="min-temp">-- °C</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>

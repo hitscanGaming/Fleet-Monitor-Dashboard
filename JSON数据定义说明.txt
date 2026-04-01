@@ -1,0 +1,138 @@
+{
+  "Requester": "Upper_PC",										// 数据请求方
+  "Type": "Obstacle_Data",										// 数据类型
+  "vin": "12345678901234567",									// 车辆vin码
+  "DateTime": "2025-11-08 21:21:15.687",						// 控制器时间戳
+  "Obstacle": {													// 感知
+    "Obstacle_Info": [											// 感知
+      {															
+        "X_Dist": 14.456908226013184,							// 感知障碍物，FLU坐标系下纵向相对距离，单位：米，原点为自车车头正中间投影至地面
+        "Y_Dist": -1.8041260242462158,							// 感知障碍物，FLU坐标系下横向相对距离，单位：米，原点为自车车头正中间投影至地面
+        "X_RelV": -10.342388153076172,							// 感知障碍物，FLU坐标系下横向相对速度，单位：米/秒
+        "Y_RelV": -6.39145565032959,							// 感知障碍物，FLU坐标系下纵向相对速度，单位：米/秒
+        "Theta": 0.16219240427017212,							// 感知障碍物，FLU坐标系下航向角，单位：弧度，0为自车平行，正负PI，逆时针为正*
+        "Obstacle_ID": 812,										// 感知障碍物跟踪ID
+        "Obstacle_Type": 5,										// 感知障碍物类型，1-car，2-bus，3-truck，4-PEDESTRIAN，5-bicycle，15-UNKNOWN_UNMOVABLE（锥形桶水马）
+        "X_Pos": 228.39041137695312,							// 感知障碍物，localENU坐标系下的绝对位置，E-X，N-Y，U-Z，单位：米
+        "Y_Pos": 4868.0654296875,								// 感知障碍物，localENU坐标系下的绝对位置，E-X，N-Y，U-Z，单位：米
+        "X_Speed": 1.4519500732421875,							// 感知障碍物，localENU坐标系下的绝对速度，E-X，N-Y，U-Z，单位：米/秒
+        "Y_Speed": -2.6800239086151123,							// 感知障碍物，localENU坐标系下的绝对速度，E-X，N-Y，U-Z，单位：米/秒
+        "Obstacle_W": 2,										// 感知障碍物，宽度，单位：米
+        "Obstacle_L": 6.684762954711914,						// 感知障碍物，长度，单位：米
+        "Obstacle_Heading": 0.16219240427017212,				// 感知障碍物，localENU坐标系下的航向角，单位：弧度，0为正东，正负PI，逆时针为正
+        "Obstacle_Source": 8,									// 感知障碍物，来源传感器，8-融合
+        "Obstacle_Spot": [										// 感知障碍物预测轨迹，成员数量一般30~60个预测点
+          {
+            "Spot_X": 4866.6416015625,							// 感知障碍物预测轨迹，localENU坐标系下的绝对位置，E-X，N-Y，U-Z，单位：米
+            "Spot_Y": 225.17945861816406,						// 感知障碍物预测轨迹，localENU坐标系下的绝对位置，E-X，N-Y，U-Z，单位：米
+            "Spot_Heading": 0.09397052228450775					// 感知障碍物预测轨迹，localENU坐标系下的航向角，单位：弧度，0为正东，正负PI，逆时针为正
+          }
+        ]
+      }
+    ],
+    "Obstacle_Num": 6											// 感知障碍物数量
+  },
+  "Global_Reference_Path": {									// 全局参考线
+    "Path_function": {											// 左侧超车道参考轨迹点三次曲线拟合系数，ENU
+      "constant_0": 4962.12470665492,
+      "Linear_1": 2.9909375393716067,
+      "Quadratic_2": -0.023990766390691642,
+      "Cubic_3": 0.00003891505104332774
+    },
+    "Global_Path_Spot": [										// 局部路径规划的轨迹点，ENU坐标，E-X，N-Y，单位：米
+      {
+        "X_Pos": 242.11929265183838,
+        "Y_Pos": 4838.680684111853,
+        "Pos_ID": 0												// 局部路径规划的轨迹点序号
+      }
+    ],
+    "MainLaneMapPoint": [										// 右侧本车道参考轨迹点，ENU，E-X，N-Y，单位：米
+      {
+        "X_Pos": 261.4683709338267,
+        "Y_Pos": 4806.179896685167
+      }
+    ],
+    "PassingLaneMapPoint": [									// 左侧超车道参考轨迹点，ENU，E-X，N-Y，单位：米
+      {
+        "X_Pos": 259.03723069869335,
+        "Y_Pos": 4804.104578828605
+      }
+    ]
+  },
+  "Lane_Function": {											// 车道线识别结果，三次曲线拟合系数
+    "Lane_Right": {
+      "Constant_0": 0,
+      "Linear_1": 0,
+      "Quadratic_2": 0,
+      "Cubic_3": 0
+    },
+    "Lane_Left": {
+      "Constant_0": 0,
+      "Linear_1": 0,
+      "Quadratic_2": 0,
+      "Cubic_3": 0
+    }
+  },
+  "Local_Planning_Info": {
+    "Controller_Time": "20251108-132115.428",			// 控制器时间戳
+    "Run_Time_Mem": "[1929.571, 5054.188]",				// 启动时间秒，控制器剩余内存mb
+    "A0": 4938.21683451877,								// 右侧本车道参考轨迹点三次拟合曲线系数，ENU
+    "A1": 3.4190167176999,
+    "A2": -0.025875392234210485,
+    "A3": 0.00004154922536259692,
+    "traj_point_num": "100",							// 局部路径规划轨迹点数量
+    "Road_Type": "Straight",							// 道路类型，Straight-直线，Turn Right-右转曲线，Turn Left-左转曲线，U Turn-掉头
+    "Satellite_State": "4",				//0不定位不定向, 1单点定位定向, 2伪距差分定位定向, 3组合推算,4RTK稳定解定位定向, 5RTK浮点解定位定向, 6单点定位不定向,7伪距差分定位不定向, 8RTK稳定解定位不定向, 9RTK浮点解定位不定向
+    "Heading_Angle": 331.96148681640625,				// 自车航向角，WGS84坐标系，单位：度，0为正北，【0，360】，顺时针为正
+    "Pitch_Angle": 0.663783311843872,					// 自车俯仰角，单位：度，-90°~90°
+    "Longitude": 104.38588742774,						// 经度，WGS84，单位：度
+    "Latitude": 30.32525502628,							// 纬度，WGS84，单位：度
+    "EGO_STATUS": "[1, 0, 1, 4, 1, 1, 0, 0, 1]",
+    "EGO_POSX": 235.06675594415955,						// 自车位置，ENU坐标，E-X，N-Y，单位：米
+    "EGO_POSY": 4851.82065773819,
+    "EGO_WIDTH": 2.3,									// 自车宽度，单位：米
+    "EGO_LENGTH": 6.495,								// 自车长度，单位：米
+    "EGO_HEADING": 2.0602517793217254,					// 自车航向角，ENU坐标系下的航向角，单位：弧度，0为正东，正负PI，逆时针为正
+    "Angle_Actual": -2.5999755859375,					// 方向盘实际转角，单位：度
+    "Distance_Err": 1.3992090225219727,					// 纵向跟踪偏差，单位：米
+    "A_Rq": -0.2653499245643616,						// 期望加速度 m/s² 
+    "A_Actual": -0.12000083923339844,					// 实际加速度 m/s²
+    "Angle_Rq": -2.6091725826263428,					// 方向盘期望转角，单位：度
+    "Flu_A0": -0.011092443448270914,					// 自车离主车道的横向距离，单位：米
+    "LaneL_A0": "[0.000, 0.000]",						// 车道线三次曲线系数，第一列左侧，第二列右侧
+    "LaneL_A1": "[0.000, 0.000]",
+    "LaneL_A2": "[0.000, 0.000]",
+    "LaneL_A3": "[0.000, 0.000]"
+  },
+  "Global_Planning_Info": {
+    "Expected_Speed": 26.205324172973633,				// 期望速度，单位：km/h
+    "Actual_Speed": 28.200000762939453,					// 实际速度，单位：km/h
+    "Brake_Pedal": 0,									// 刹车踏板开度%
+    "VCU_Error_Code": "0",							
+    "Planning_Parking_Distance": 75.7772511291504,		// 规划停车距离，单位：米
+    "Stop_Line_Distance": 999,							// 停止线距离，单位：米
+    "State_Machine": "JunctionThrough",					// 状态机
+    "Map_Pos_Id": "[119, 8]",							// 当前路段、点
+    "Map_Route_Id": "[1, 1]",							// 当前线路、车道
+    "OutofSite_Distance": 76.0772511291504,				// 站台距离，单位：米
+    "Stop_Line_State_Machine": "StopLine_Norm",			// 停止线状态机
+    "obs_id": "812_0",									// 当前车道前方100米内最近的障碍物ID，包含静止、运动、全部或部分占道
+    "obs_l": "[-5.148, 1.828]",							// 最左侧和最右侧横向L值m
+    "obs_size": "[6.685, 2.000]",						// [长度m，宽度m]
+    "obs_static": "false",								// 是否静止
+    "obs_rel_pos": "[14.457, -1.804]",					// 相对xy距离m
+    "obs_rel_v": "[-10.342, -6.391]",					// 相对xy速度m/s
+    "obs_type": "CAR",									// 障碍物类型
+    "obs_lon_dis": "12.426362",							// 纵向相对距离m
+    "obs_v_kmh": "10.973026",							// 障碍物车速km/h
+    "obs_heading": "0.162192",							// 障碍物航向角rad
+    "obs_decision": "[not_set, not_set]",				// 横纵向决策
+    "Traffic_Signal_Remaining_Time": 0,					// 红绿灯时间，秒
+    "Drive_State_Machine": "StationRemain",				// 驾驶状态机状态
+    "Following_Mode": "GPSFollow",						// 跟随模式
+    "Parking_Type": "BACKUP",							// 规划轨迹类型
+    "Minimum_State_Machine": "PrepareStation",			// 最小状态机
+    "Traffic_Signal": "NO Light",						// 红绿灯状态
+    "Local_Programming_State_Machine": "LANE_KEEPING"	// 局部规划状态
+  }
+}
