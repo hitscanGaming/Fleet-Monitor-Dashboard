@@ -13,8 +13,8 @@ module.exports = {
       SIMULATE: 'true',
       TCP_HOST: '121.40.151.77',
       TCP_PORT: 8090,
-      TCP_USERNAME: 'crrc',
-      TCP_PASSWORD: '123'
+      TCP_USERNAME: 'crrccrrccrrc',
+      TCP_PASSWORD: '01234567890123456789'
     },
     env_production: {
       NODE_ENV: 'production',
@@ -23,8 +23,8 @@ module.exports = {
       SIMULATE: 'false',
       TCP_HOST: '121.40.151.77',
       TCP_PORT: 8090,
-      TCP_USERNAME: 'crrc',
-      TCP_PASSWORD: '123'
+      TCP_USERNAME: 'crrccrrccrrc',
+      TCP_PASSWORD: '01234567890123456789'
     }
   }]
 };

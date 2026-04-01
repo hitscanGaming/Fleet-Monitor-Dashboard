@@ -15,8 +15,8 @@ const SIMULATE = process.env.SIMULATE === 'true' || process.env.SIMULATE === '1'
 // 32960 TCP config
 const TCP_HOST = process.env.TCP_HOST || '121.40.151.77';
 const TCP_PORT = process.env.TCP_PORT || 8090;
-const TCP_USERNAME = process.env.TCP_USERNAME || 'crrc';
-const TCP_PASSWORD = process.env.TCP_PASSWORD || '123';
+const TCP_USERNAME = process.env.TCP_USERNAME || 'crrccrrccrrc';
+const TCP_PASSWORD = process.env.TCP_PASSWORD || '01234567890123456789';
 
 // ==========================================
 // Vehicle Data Store (keyed by VIN)
